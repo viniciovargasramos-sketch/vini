@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Un Mensaje Para Ti</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            background-color: #FEF2F2; /* Color de fondo general (bg-rose-50) */
+        }
+
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        #initial-screen {
+            position: fixed;
+            inset: 0;
+            cursor: pointer;
+            z-index: 10;
+            background-color: #F9FAFB; /* bg-gray-100 */
+        }
+
+        #initial-screen h1 {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            text-shadow: 0 0 10px rgba(255,255,255,0.7);
+        }
+
+        #crack-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        #fragments-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        @keyframes shatter {
+            from {
+                transform: translate(0, 0) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            to {
+                transform: translate(var(--translateX), var(--translateY)) rotate(var(--rotation-end)) scale(0);
+                opacity: 0;
+            }
+        }
+        
+        .falling {
+            animation-name: shatter;
+            animation-timing-function: cubic-bezier(0.6, -0.28, 0.735, 0.045);
+            animation-fill-mode: forwards;
+        }
+
+        .fragment {
+            position: absolute;
+            background-color: #F9FAFB;
+            border: 1px solid #e5e7eb;
+            will-change: transform, opacity;
+        }
+        
+        @keyframes shake {
+          10%, 90% { transform: translate3d(-1px, 0, 0); }
+          20%, 80% { transform: translate3d(2px, 0, 0); }
+          30%, 50%, 70% { transform: translate3d(-3px, 0, 0); }
+          40%, 60% { transform: translate3d(3px, 0, 0); }
+        }
+        .shake {
+          animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+        
+        #final-message > div > * {
+            opacity: 0;
+            animation: fadeIn 2s forwards;
+            animation-delay: 1.5s;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="initial-screen">
+        <h1 id="initial-text" class="text-4xl md:text-6xl text-gray-700 italic text-center">"A veces, siento que hay un muro entre nosotros..."</h1>
+    </div>
+    
+    <canvas id="crack-canvas"></canvas>
+    <div id="fragments-container"></div>
+
+    <div id="final-message" class="hidden fixed inset-0 items-center justify-center text-center p-8 z-10">
+        <div>
+            <p class="text-5xl md:text-7xl mb-4 animate-pulse" style="animation-delay: 1.7s;">❤️</p>
+            <h2 class="text-3xl md:text-5xl text-rose-800" style="animation-delay: 1.9s;">"...pero con cada toque, derribas mis barreras hasta llegar a mi corazón."</h2>
+            <p class="text-xl md:text-2xl mt-6 text-rose-600 font-sans" style="animation-delay: 2.1s;">Te amo.</p>
+        </div>
+    </div>
+
+    <script>
+        const initialScreen = document.getElementById('initial-screen');
+        const initialText = document.getElementById('initial-text');
+        const finalMessage = document.getElementById('final-message');
+        const fragmentsContainer = document.getElementById('fragments-container');
+        const canvas = document.getElementById('crack-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let wallClickCount = 0;
+        const requiredWallClicks = 5;
+        
+        const screenWidth = window.innerWidth;
+        const screenHeight = window.innerHeight;
+        canvas.width = screenWidth;
+        canvas.height = screenHeight;
+
+
+        initialScreen.addEventListener('click', (e) => {
+            if (wallClickCount >= requiredWallClicks) return;
+            
+            wallClickCount++;
+
+            const clickX = e.clientX;
+            const clickY = e.clientY;
+
+            initialScreen.classList.remove('shake');
+            void initialScreen.offsetWidth;
+            initialScreen.classList.add('shake');
+            drawCracks(clickX, clickY, wallClickCount);
+
+            if (wallClickCount === requiredWallClicks) {
+                initialScreen.style.cursor = 'default';
+                setTimeout(() => shatterScreen(clickX, clickY), 500);
+                setTimeout(revealFinalMessage, 1500);
+            }
+        });
+        
+        function drawCracks(startX, startY, count) {
+            canvas.style.opacity = '1';
+            
+            // 1. Dibuja las grietas largas
+            ctx.strokeStyle = `rgba(0, 0, 0, ${0.15 + count * 0.05})`;
+            ctx.lineWidth = 1 + count * 0.2;
+            const numCracks = 8 + count * 2;
+            for (let i = 0; i < numCracks; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const length = Math.random() * 150 + (50 * count);
+                
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                
+                let currentX = startX;
+                let currentY = startY;
+                let currentAngle = angle;
+                
+                for(let j = 0; j < 5; j++) {
+                    const segmentLength = length * (Math.random() * 0.2 + 0.8) / 5;
+                    const endX = currentX + Math.cos(currentAngle) * segmentLength;
+                    const endY = currentY + Math.sin(currentAngle) * segmentLength;
+                    ctx.lineTo(endX, endY);
+                    
+                    if (Math.random() > 0.7) {
+                        ctx.moveTo(endX, endY);
+                        const forkAngle = currentAngle + (Math.random() - 0.5) * 1.5;
+                        const forkLength = (Math.random() * 0.5 + 0.5) * (length - (j*segmentLength));
+                        ctx.lineTo(endX + Math.cos(forkAngle) * forkLength, endY + Math.sin(forkAngle) * forkLength);
+                        ctx.moveTo(endX, endY);
+                    }
+
+                    currentX = endX;
+                    currentY = endY;
+                    currentAngle += (Math.random() - 0.5) * 0.5;
+                }
+                ctx.stroke();
+            }
+
+            // 2. Dibuja el punto de impacto
+            ctx.beginPath();
+            ctx.lineWidth = 2 + count * 0.5; // Más grueso para el impacto
+            ctx.strokeStyle = `rgba(0, 0, 0, ${0.25 + count * 0.05})`; // Un poco más oscuro
+            for(let i = 0; i < 7; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 10 + 5 * count; // El impacto crece con cada toque
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(startX + Math.cos(angle) * radius, startY + Math.sin(angle) * radius);
+            }
+            ctx.stroke();
+        }
+
+        function shatterScreen(impactX, impactY) {
+            const text = initialText.textContent;
+            initialText.innerHTML = ''; 
+
+            text.split('').forEach(char => {
+                if (char.trim() === '') {
+                    initialText.innerHTML += ' ';
+                    return;
+                }
+                const letter = document.createElement('span');
+                letter.textContent = char;
+                letter.style.display = 'inline-block';
+                initialText.appendChild(letter);
+                applyFallingAnimation(letter, true, impactX, impactY);
+            });
+
+
+            setTimeout(() => { 
+                initialScreen.style.backgroundColor = 'transparent';
+                canvas.style.opacity = '0';
+            }, 500);
+
+            const fragmentSize = 40;
+            const numCols = Math.ceil(screenWidth / fragmentSize);
+            const numRows = Math.ceil(screenHeight / fragmentSize);
+
+            for (let i = 0; i < numRows; i++) {
+                for (let j = 0; j < numCols; j++) {
+                    const fragment = document.createElement('div');
+                    fragment.classList.add('fragment');
+                    fragment.style.width = `${fragmentSize}px`;
+                    fragment.style.height = `${fragmentSize}px`;
+                    fragment.style.top = `${i * fragmentSize}px`;
+                    fragment.style.left = `${j * fragmentSize}px`;
+                    fragmentsContainer.appendChild(fragment);
+                    applyFallingAnimation(fragment, false, impactX, impactY);
+                }
+            }
+        }
+        
+        function applyFallingAnimation(element, isLetter, impactX, impactY) {
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            const deltaX = centerX - impactX;
+            const deltaY = centerY - impactY;
+            
+            const force = isLetter ? 50 : 250 + Math.random() * 200;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY) || 1;
+            
+            const translateX = (deltaX / distance) * force + ((Math.random() - 0.5) * 50);
+            const translateY = screenHeight;
+
+            const delay = (distance / screenWidth) * 0.2;
+            const duration = 2.5 + Math.random() * 1;
+            const rotation = (Math.random() - 0.5) * (isLetter ? 720 : 1080);
+            
+            element.style.setProperty('--translateX', `${translateX}px`);
+            element.style.setProperty('--translateY', `${translateY}px`);
+            element.style.setProperty('--rotation-end', `${rotation}deg`);
+            
+            element.style.animationDelay = `${delay}s`;
+            element.style.animationDuration = `${duration}s`;
+            
+            element.classList.add('falling');
+        }
+
+        function revealFinalMessage() {
+            finalMessage.classList.remove('hidden');
+            finalMessage.classList.add('flex');
+        }
+
+    </script>
+
+</body>
+</html>
+
